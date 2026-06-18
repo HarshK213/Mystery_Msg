@@ -6,231 +6,244 @@ import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/models/user.model";
 
 type User = {
-  id: string;
-  _id: string;
-  email: string;
-  name: string;
-  username: string;
-  isVerified: boolean;
-  isAcceptingMsg: boolean;
-  providers: string[];
-  providerIds: Map<string, string>;
+	id: string;
+	_id: string;
+	email: string;
+	name: string;
+	username: string;
+	isVerified: boolean;
+	isAcceptingMsg: boolean;
+	providers: string[];
+	providerIds: Map<string, string>;
 };
 
 export const authOptions: NextAuthOptions = {
-  providers: [
-    CredentialsProvider({
-      id: "credentials",
-      name: "Credentials",
-      credentials: {
-        identifier: { label: "Email or Username", type: "text" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials): Promise<User | null> {
-        await dbConnect();
+	providers: [
+		CredentialsProvider({
+			id: "credentials",
+			name: "Credentials",
+			credentials: {
+				identifier: { label: "Email or Username", type: "text" },
+				password: { label: "Password", type: "password" },
+			},
+			async authorize(credentials): Promise<User | null> {
+				await dbConnect();
 
-        if (!credentials) return null;
+				if (!credentials) return null;
 
-        try {
-          const user = await UserModel.findOne({
-            $or: [
-              { email: credentials.identifier },
-              { username: credentials.identifier },
-            ],
-            providers: { $in: ["credentials"] },
-          });
+				try {
+					const user = await UserModel.findOne({
+						$or: [
+							{ email: credentials.identifier },
+							{ username: credentials.identifier },
+						],
+						providers: { $in: ["credentials"] },
+					});
 
-          if (!user) throw new Error("No user found with this email");
+					if (!user) throw new Error("No user found with this email");
 
-          if (!user.isVerified)
-            throw new Error("Please verify your account before login");
+					if (!user.isVerified)
+						throw new Error(
+							"Please verify your account before login",
+						);
 
-          const isPasswordCorrect = await bcrypt.compare(
-            credentials.password,
-            user.password
-          );
+					const isPasswordCorrect = await bcrypt.compare(
+						credentials.password,
+						user.password,
+					);
 
-          if (!isPasswordCorrect) throw new Error("Incorrect Password");
+					if (!isPasswordCorrect)
+						throw new Error("Incorrect Password");
 
-          return {
-            id: user._id.toString(),
-            _id: user._id.toString(),
-            email: user.email,
-            name: user.username,
-            username: user.username,
-            isVerified: user.isVerified,
-            isAcceptingMsg: user.isAcceptingMsg,
-            providers: user.providers,
-            providerIds: user.providerIds,
-          };
-        } catch (error: unknown) {
-          if (error instanceof Error) {
-            throw new Error(error.message);
-          }
-          throw new Error("An unexpected error occurred");
-        }
-      },
-    }),
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-      profile(profile) {
-        console.log("Google Profile:", {
-          id: profile.sub,
-          name: profile.name,
-          email: profile.email,
-          emailVerified: profile.email_verified,
-          locale: profile.locale,
-          givenName: profile.given_name,
-          familyName: profile.family_name,
-          // Raw profile for debugging
-          rawProfile: profile,
-        });
+					return {
+						id: user._id.toString(),
+						_id: user._id.toString(),
+						email: user.email,
+						name: user.username,
+						username: user.username,
+						isVerified: user.isVerified,
+						isAcceptingMsg: user.isAcceptingMsg,
+						providers: user.providers,
+						providerIds: user.providerIds,
+					};
+				} catch (error: unknown) {
+					if (error instanceof Error) {
+						throw new Error(error.message);
+					}
+					throw new Error("An unexpected error occurred");
+				}
+			},
+		}),
+		GoogleProvider({
+			clientId: process.env.GOOGLE_CLIENT_ID || "",
+			clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+			profile(profile) {
+				console.log("Google Profile:", {
+					id: profile.sub,
+					name: profile.name,
+					email: profile.email,
+					emailVerified: profile.email_verified,
+					locale: profile.locale,
+					givenName: profile.given_name,
+					familyName: profile.family_name,
+					// Raw profile for debugging
+					rawProfile: profile,
+				});
 
-        return {
-          id: profile.sub,
-          _id: profile.sub,
-          email: profile.email,
-          name: profile.name,
-          username: profile.name,
-          isVerified: profile.email_verified === "true",
-          isAcceptingMsg: false,
-          providers: ["google"],
-          providerIds: new Map([["google", profile.sub]]),
-        };
-      },
-    }),
-  ],
-  callbacks: {
-    async signIn({ user, account }) {
-      await dbConnect();
+				return {
+					id: profile.sub,
+					_id: profile.sub,
+					email: profile.email,
+					name: profile.name,
+					username: profile.name,
+					isVerified: profile.email_verified === "true",
+					isAcceptingMsg: false,
+					providers: ["google"],
+					providerIds: new Map([["google", profile.sub]]),
+				};
+			},
+		}),
+	],
+	callbacks: {
+		async signIn({ user, account }) {
 
-      if (account?.provider === "google") {
-        try {
-          const googleId = account.providerAccountId;
+      console.log("user in signIn callback:", user);
+      console.log("account in signIn callback:", account);
 
-          // Check if user exists by Google ID
-          const existingUserByGoogleId = await UserModel.findOne({
-            "providerIds.google": googleId,
-          });
+			await dbConnect();
 
-          if (existingUserByGoogleId) {
-            // User exists with this Google account
-            user.id = existingUserByGoogleId._id.toString();
-            return true;
-          }
+			if (account?.provider === "google") {
+				try {
+					const googleId = account.providerAccountId;
 
-          // Check if user exists by email
-          const existingUserByEmail = await UserModel.findOne({
-            email: user.email,
-          });
+					// Check if user exists by Google ID
+					const existingUserByGoogleId = await UserModel.findOne({
+						"providerIds.google": googleId,
+					});
 
-          if (existingUserByEmail) {
-            // Link Google provider to existing account
-            if (!existingUserByEmail.providers.includes("google")) {
-              existingUserByEmail.providers.push("google");
-            }
+					if (existingUserByGoogleId) {
+						// User exists with this Google account
+						user.id = existingUserByGoogleId._id.toString();
+						return true;
+					}
 
-            // Store Google ID in providerIds map
-            existingUserByEmail.providerIds.set("google", googleId);
+					// Check if user exists by email
+					const existingUserByEmail = await UserModel.findOne({
+						email: user.email,
+					});
 
-            // Update profile image if not set
-            if (!existingUserByEmail.image && user.image) {
-              existingUserByEmail.image = user.image;
-            }
+					if (existingUserByEmail) {
+						// Link Google provider to existing account
+						if (!existingUserByEmail.providers.includes("google")) {
+							existingUserByEmail.providers.push("google");
+						}
 
-            await existingUserByEmail.save();
-            user.id = existingUserByEmail._id.toString();
+						// Store Google ID in providerIds map
+						existingUserByEmail.providerIds.set("google", googleId);
 
-            console.log(
-              `Linked Google account to existing user: ${user.email}`
-            );
-            return true;
-          }
+						// Update profile image if not set
+						if (!existingUserByEmail.image && user.image) {
+							existingUserByEmail.image = user.image;
+						}
 
-          // Create new user for Google signup
-          const baseUsername =
-            user.email?.split("@")[0] || `user_${Date.now()}`;
-          let username = baseUsername;
-          let counter = 1;
+						await existingUserByEmail.save();
+						user.id = existingUserByEmail._id.toString();
 
-          while (await UserModel.findOne({ username })) {
-            username = `${baseUsername}${counter}`;
-            counter++;
-          }
+						console.log(
+							`Linked Google account to existing user: ${user.email}`,
+						);
+						return true;
+					}
 
-          const newUser = await UserModel.create({
-            username,
-            email: user.email,
-            name: user.name,
-            isVerified: true,
-            isAcceptingMsg: true,
-            providers: ["google"],
-            providerIds: new Map([["google", googleId]]),
-            messages: [],
-          });
+					// Create new user for Google signup
+					const baseUsername =
+						user.email?.split("@")[0] || `user_${Date.now()}`;
+					let username = baseUsername;
+					let counter = 1;
 
-          user.id = newUser._id.toString();
-          console.log(`Created new Google user: ${user.email}`);
-          return true;
-        } catch (error) {
-          console.error("Error in Google signin:", error);
-          return false;
-        }
-      }
+					while (await UserModel.findOne({ username })) {
+						username = `${baseUsername}${counter}`;
+						counter++;
+					}
 
-      return true;
-    },
-    async jwt({ token, user, account }) {
-      if (user) {
-        token._id = user._id;
-        token.email = user.email;
-        token.name = user.name;
-        token.username = user.username || user.name;
-        token.providers = user.providers || ["credentials"];
-        token.providerIds = user.providerIds || new Map();
-        token.isVerified = user.isVerified;
-        token.isAcceptingMsg = user.isAcceptingMsg;
+					const newUser = await UserModel.create({
+						username,
+						email: user.email,
+						name: user.name,
+						isVerified: true,
+						isAcceptingMsg: true,
+						providers: ["google"],
+						providerIds: new Map([["google", googleId]]),
+						messages: [],
+					});
 
-        // Add current provider
-        if (account) {
-          token.currentProvider = account.provider;
-        }
-      }
+					user.id = newUser._id.toString();
+					console.log(`Created new Google user: ${user.email}`);
+					return true;
+				} catch (error) {
+					console.error("Error in Google signin:", error);
+					return false;
+				}
+			}
 
-      // Fetch fresh user data
-      if (token.email) {
-        await dbConnect();
-        const dbUser = await UserModel.findOne({ email: token.email });
-        if (dbUser) {
-          token.isAcceptingMsg = dbUser.isAcceptingMsg;
-          token.username = dbUser.username;
-          token.providers = dbUser.providers;
-          token.providerIds = dbUser.providerIds;
-        }
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user._id = token._id as string;
-        session.user.email = token.email as string;
-        session.user.name = token.name as string;
-        session.user.username = token.username as string;
-        session.user.providers = token.providers as string[];
-        session.user.providerIds = token.providerIds as Map<string, string>;
-        session.user.isVerified = token.isVerified as boolean;
-        session.user.isAcceptingMsg = token.isAcceptingMsg as boolean;
-        session.user.currentProvider = token.currentProvider as string;
-      }
-      return session;
-    },
-  },
-  pages: {
-    signIn: "/sign-in",
-  },
-  session: {
-    strategy: "jwt",
-  },
-  secret: process.env.NEXT_AUTH_SECRET,
+			return true;
+		},
+		async jwt({ token, user, account }) {
+      console.log("token in jwt callback:", token);
+      console.log("user in jwt callback:", user);
+      console.log("account in jwt callback:", account);
+			if (user) {
+				token._id = user._id;
+				token.email = user.email;
+				token.name = user.name;
+				token.username = user.username || user.name;
+				token.providers = user.providers || ["credentials"];
+				token.providerIds = user.providerIds || new Map();
+				token.isVerified = user.isVerified;
+				token.isAcceptingMsg = user.isAcceptingMsg;
+
+				// Add current provider
+				if (account) {
+					token.currentProvider = account.provider;
+				}
+			}
+
+			// Fetch fresh user data
+			if (token.email) {
+				await dbConnect();
+				const dbUser = await UserModel.findOne({ email: token.email });
+				if (dbUser) {
+					token.isAcceptingMsg = dbUser.isAcceptingMsg;
+					token.username = dbUser.username;
+					token.providers = dbUser.providers;
+					token.providerIds = dbUser.providerIds;
+				}
+			}
+			return token;
+		},
+		async session({ session, token }) {
+			if (session.user) {
+				session.user._id = token._id as string;
+				session.user.email = token.email as string;
+				session.user.name = token.name as string;
+				session.user.username = token.username as string;
+				session.user.providers = token.providers as string[];
+				session.user.providerIds = token.providerIds as Map<
+					string,
+					string
+				>;
+				session.user.isVerified = token.isVerified as boolean;
+				session.user.isAcceptingMsg = token.isAcceptingMsg as boolean;
+				session.user.currentProvider = token.currentProvider as string;
+			}
+			return session;
+		},
+	},
+	pages: {
+		signIn: "/sign-in",
+	},
+	session: {
+		strategy: "jwt",
+	},
+	secret: process.env.NEXT_AUTH_SECRET,
 };

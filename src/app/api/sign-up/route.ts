@@ -58,7 +58,6 @@ export const POST = async (request: Request) => {
       username,
       verifyCode,
     );
-    console.log("Hello");
 
     if (!emailResponse.success) {
       throw new ApiError(500, emailResponse.message);
