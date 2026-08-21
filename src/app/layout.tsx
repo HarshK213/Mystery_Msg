@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 export const metadata: Metadata = {
-  title: 'MessageHub - Connect Anonymously',
-  description: 'Send and receive anonymous messages securely',
+  title: 'Mystery Msg - Anonymous Feedback for Teams',
+  description: 'Create workspaces, collect anonymous team feedback, and get AI-generated summaries of themes and sentiment',
   icons: {
     icon: '/MysteryMsg.ico',
   },

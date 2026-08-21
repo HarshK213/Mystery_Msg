@@ -198,7 +198,7 @@ const Page = () => {
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg bg-white p-4">
-              <h4 className="mb-2 font-medium text-gray-700">👍 Do's</h4>
+              <h4 className="mb-2 font-medium text-gray-700">👍 Do&apos;s</h4>
               <ul className="space-y-1 text-sm text-gray-600">
                 <li>• Be kind and respectful</li>
                 <li>• Share constructive feedback</li>

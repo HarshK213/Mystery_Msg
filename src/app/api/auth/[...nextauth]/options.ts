@@ -124,6 +124,9 @@ export const authOptions: NextAuthOptions = {
 					if (existingUserByGoogleId) {
 						// User exists with this Google account
 						user.id = existingUserByGoogleId._id.toString();
+						// keep _id as the Mongo ObjectId — profile() set it to
+						// the Google sub, which is not a valid ObjectId
+						user._id = existingUserByGoogleId._id.toString();
 						return true;
 					}
 
@@ -148,6 +151,7 @@ export const authOptions: NextAuthOptions = {
 
 						await existingUserByEmail.save();
 						user.id = existingUserByEmail._id.toString();
+						user._id = existingUserByEmail._id.toString();
 
 						console.log(
 							`Linked Google account to existing user: ${user.email}`,
@@ -178,6 +182,7 @@ export const authOptions: NextAuthOptions = {
 					});
 
 					user.id = newUser._id.toString();
+					user._id = newUser._id.toString();
 					console.log(`Created new Google user: ${user.email}`);
 					return true;
 				} catch (error) {
@@ -213,6 +218,10 @@ export const authOptions: NextAuthOptions = {
 				await dbConnect();
 				const dbUser = await UserModel.findOne({ email: token.email });
 				if (dbUser) {
+					// Always trust the DB's ObjectId — heals sessions created
+					// before the Google sign-in _id fix (token._id used to hold
+					// the Google sub for OAuth users)
+					token._id = dbUser._id.toString();
 					token.isAcceptingMsg = dbUser.isAcceptingMsg;
 					token.username = dbUser.username;
 					token.providers = dbUser.providers;

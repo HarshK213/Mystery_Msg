@@ -23,7 +23,6 @@ import {
   Shield,
   ArrowRight,
   Users,
-  Eye,
 } from "lucide-react";
 
 const Home = () => {
@@ -45,25 +44,26 @@ const Home = () => {
         </div>
 
         <h1 className="mb-4 text-3xl font-bold text-gray-900 sm:text-4xl md:text-5xl lg:text-6xl">
-          Dive Into The World Of{" "}
+          Anonymous Feedback For{" "}
           <span className="bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
-            Anonymous Conversations
+            Your Team
           </span>
         </h1>
 
         <p className="mx-auto mb-6 max-w-2xl text-base text-gray-600 sm:text-lg md:text-xl">
-          Where secrets are safe, identities stay hidden, and honest
-          conversations thrive
+          Create a workspace, invite your teammates, and collect honest
+          anonymous feedback — with AI-generated themes and sentiment so you
+          don&apos;t have to read every message
         </p>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
           <Button
-            onClick={() => router.replace("/send-message")}
+            onClick={() => router.replace("/workspace/new")}
             className="h-12 px-8 text-base font-medium sm:h-14 sm:px-10 sm:text-lg"
             size="lg"
           >
-            <MessageSquare className="mr-3 h-5 w-5 sm:h-6 sm:w-6" />
-            Send Anonymous Message
+            <Users className="mr-3 h-5 w-5 sm:h-6 sm:w-6" />
+            Create a Workspace
             <ArrowRight className="ml-3 h-5 w-5 sm:h-6 sm:w-6" />
           </Button>
 
@@ -73,8 +73,8 @@ const Home = () => {
             className="h-12 px-8 text-base font-medium sm:h-14 sm:px-10 sm:text-lg"
             size="lg"
           >
-            <Users className="mr-3 h-5 w-5 sm:h-6 sm:w-6" />
-            Create Your Profile
+            <MessageSquare className="mr-3 h-5 w-5 sm:h-6 sm:w-6" />
+            Go to Dashboard
           </Button>
         </div>
       </section>
@@ -82,7 +82,7 @@ const Home = () => {
       {/* Features Grid */}
       <section className="mx-auto mb-12 max-w-6xl sm:mb-16">
         <h2 className="mb-8 text-center text-2xl font-bold text-gray-800 sm:text-3xl md:text-4xl">
-          Why Choose Anonymous Messaging?
+          Why Teams Choose Anonymous Feedback
         </h2>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -91,37 +91,37 @@ const Home = () => {
               <Shield className="h-6 w-6 text-blue-600" />
             </div>
             <h3 className="mb-3 text-xl font-semibold text-gray-800">
-              100% Anonymous
+              100% Anonymous by Design
             </h3>
             <p className="text-gray-600">
-              Your identity stays completely hidden. No personal information is
-              ever shared with recipients.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <MessageSquare className="h-6 w-6 text-green-600" />
-            </div>
-            <h3 className="mb-3 text-xl font-semibold text-gray-800">
-              Honest Feedback
-            </h3>
-            <p className="text-gray-600">
-              Receive genuine, unfiltered feedback without the fear of judgment
-              or social pressure.
+              Submissions carry no sender information at all — anonymity is
+              guaranteed in the database, not just the UI.
             </p>
           </div>
 
           <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md">
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-purple-100">
-              <Eye className="h-6 w-6 text-purple-600" />
+              <Sparkles className="h-6 w-6 text-purple-600" />
             </div>
             <h3 className="mb-3 text-xl font-semibold text-gray-800">
-              No Tracking
+              AI-Powered Summaries
             </h3>
             <p className="text-gray-600">
-              We don&apos;t track, store, or monitor your conversations.
-              Complete privacy guaranteed.
+              Skip the reading pile. Get feedback clustered into themes with
+              mention counts, sentiment and example quotes.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+              <Users className="h-6 w-6 text-green-600" />
+            </div>
+            <h3 className="mb-3 text-xl font-semibold text-gray-800">
+              Built for Teams
+            </h3>
+            <p className="text-gray-600">
+              Create workspaces per team or sprint, invite via link or e-mail,
+              and keep personal messaging too.
             </p>
           </div>
         </div>
@@ -195,28 +195,28 @@ const Home = () => {
       {/* CTA Section */}
       <section className="mx-auto mt-12 max-w-4xl rounded-3xl bg-gradient-to-r from-primary to-purple-600 p-8 text-center sm:mt-16 sm:p-12">
         <h2 className="mb-4 text-2xl font-bold text-white sm:text-3xl md:text-4xl">
-          Ready to Start Your Anonymous Journey?
+          Ready to Hear What Your Team Really Thinks?
         </h2>
         <p className="mb-8 text-lg text-white/90 sm:text-xl">
-          Join thousands who value privacy and honest conversations
+          Set up your workspace in under a minute — honest feedback follows
         </p>
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
           <Button
-            onClick={() => router.replace("/send-message")}
+            onClick={() => router.replace("/workspace/new")}
             className="h-12 bg-white text-primary hover:bg-white/90 sm:h-14 sm:px-10"
             size="lg"
           >
-            <MessageSquare className="mr-3 h-5 w-5" />
-            Send Your First Message
+            <Users className="mr-3 h-5 w-5" />
+            Create Your Workspace
           </Button>
           <Button
-            onClick={() => router.replace("/dashboard")}
+            onClick={() => router.replace("/send-message")}
             variant="outline"
             className="h-12 border-white text-white hover:bg-white/10 sm:h-14 sm:px-10"
             size="lg"
           >
-            <Users className="mr-3 h-5 w-5" />
-            Create Profile
+            <MessageSquare className="mr-3 h-5 w-5" />
+            Send a Personal Message
           </Button>
         </div>
       </section>

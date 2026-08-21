@@ -10,7 +10,18 @@ import { acceptMsgValidation } from "@/schemas/acceptMsg.schema";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { Loader2, RefreshCcw, Copy, Eye, EyeClosed } from "lucide-react";
+import {
+  Loader2,
+  RefreshCcw,
+  Copy,
+  Eye,
+  EyeClosed,
+  Building2,
+  Plus,
+  ArrowRight,
+} from "lucide-react";
+
+import Link from "next/link";
 
 import axios from "axios";
 import { useSession } from "next-auth/react";
@@ -27,6 +38,14 @@ const Page = () => {
   const [switchLoading, setSwitchLoading] = useState(false);
   const [profileUrl, setProfileUrl] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [workspaces, setWorkspaces] = useState<
+    Array<{
+      name: string;
+      slug: string;
+      role?: string;
+    }>
+  >([]);
+  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(acceptMsgValidation),
@@ -79,15 +98,29 @@ const Page = () => {
     }
   };
 
+  /* FETCH WORKSPACES */
+  const fetchWorkspaces = useCallback(async () => {
+    try {
+      setIsLoadingWorkspaces(true);
+      const res = await axios.get<ApiResponse>("/api/workspace");
+      setWorkspaces(res.data.data?.workspaces || []);
+    } catch {
+      toast.error("Failed to fetch workspaces");
+    } finally {
+      setIsLoadingWorkspaces(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!session?.user) return;
 
     fetchMessages();
     fetchAcceptMsg();
+    fetchWorkspaces();
 
     const base = window.location.origin;
     setProfileUrl(`${base}/u/${(session.user as User).username}`);
-  }, [session, fetchMessages, fetchAcceptMsg]);
+  }, [session, fetchMessages, fetchAcceptMsg, fetchWorkspaces]);
 
   if (status === "loading") {
     return (
@@ -129,8 +162,69 @@ const Page = () => {
             Dashboard
           </h1>
           <p className="mt-2 text-sm text-gray-600 sm:text-base">
-            Manage your messages and profile settings
+            Manage your workspaces, messages and profile settings
           </p>
+        </div>
+
+        {/* Your Workspaces */}
+        <div className="mb-8 rounded-xl border bg-white p-4 shadow-sm sm:p-5 md:p-6">
+          <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-semibold text-gray-800 sm:text-2xl">
+                <Building2 className="h-5 w-5 text-primary" />
+                Your Workspaces
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">
+                Anonymous feedback spaces for your teams
+              </p>
+            </div>
+            <Link href="/workspace/new">
+              <Button className="w-full sm:w-auto">
+                <Plus className="mr-2 h-4 w-4" />
+                New Workspace
+              </Button>
+            </Link>
+          </div>
+
+          {isLoadingWorkspaces ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : workspaces.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {workspaces.map((ws) => (
+                <Link
+                  key={ws.slug}
+                  href={`/workspace/${ws.slug}/dashboard`}
+                  className="group rounded-lg border border-gray-200 p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <Building2 className="h-5 w-5 text-primary" />
+                    <ArrowRight className="h-4 w-4 text-gray-300 transition-colors group-hover:text-primary" />
+                  </div>
+                  <p className="mt-3 truncate font-medium text-gray-800">
+                    {ws.name}
+                  </p>
+                  <p className="mt-1 text-xs capitalize text-gray-500">
+                    Role: {ws.role}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center">
+              <p className="text-sm text-gray-500">
+                You haven&apos;t joined any workspaces yet. Create one or use an
+                invite link from a teammate.
+              </p>
+              <Link href="/workspace/new">
+                <Button variant="outline" className="mt-4">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Your First Workspace
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
