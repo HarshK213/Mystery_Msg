@@ -1,6 +1,7 @@
 import ApiError, { sendErrorResponse } from "@/lib/ApiError";
 import { sendResponse } from "@/lib/ApiResponse";
 import dbConnect from "@/lib/dbConnect";
+import WorkspaceModel from "@/models/workspace.model";
 import { getWorkspaceRole } from "@/lib/getWorkspaceRole";
 import { summarizeWorkspaceFeedback } from "@/lib/summarizeFeedback";
 
@@ -23,7 +24,15 @@ export async function POST(
       throw new ApiError(403, "Only owners and admins can generate summaries");
     }
 
-    const result = await summarizeWorkspaceFeedback(slug);
+    // summarizeWorkspaceFeedback needs the workspace's ObjectId, not the slug
+    const workspace = await WorkspaceModel.findOne({ slug }).select("_id");
+    if (!workspace) {
+      throw new ApiError(404, "Workspace not found");
+    }
+
+    const result = await summarizeWorkspaceFeedback(
+      workspace._id.toString(),
+    );
 
     if (!result) {
       return sendResponse(
